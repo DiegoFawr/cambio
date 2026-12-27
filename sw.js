@@ -1,8 +1,8 @@
 // Keeps a copy of the app on the phone so it opens without internet.
 // Each launch uses that copy and quietly fetches a newer one for next time.
 // Exchange rates are not handled here: the page stores them itself.
-const CACHE = 'cambio-v1';
-const FILES = ['./', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
+const CACHE = 'cambio-v2';
+const FILES = ['./', 'manifest.json', 'logo-192.png', 'logo-512.png', 'logo-maskable-512.png', 'logo-180.png'];
 
 self.addEventListener('install', event => {
   self.skipWaiting();

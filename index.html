@@ -3,16 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cambio</title>
-<meta name="description" content="US dollars, Philippine pesos and Argentine pesos, with or without internet.">
+<title>Cambio - Cofradia 2027</title>
+<meta name="description" content="Dólar, peso filipino y peso argentino, con o sin internet.">
+<meta property="og:title" content="Cambio - Cofradia 2027">
+<meta property="og:description" content="Dólar, peso filipino y peso argentino, con o sin internet.">
+<meta property="og:image" content="https://diegofawr.github.io/cambio/logo-maskable-512.png">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#1e6b4a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cambio">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="logo-192.png">
+<link rel="apple-touch-icon" href="logo-180.png">
 <style>
   :root {
     --ink: #14201b;
@@ -168,7 +171,7 @@
   .sheet-body { padding: 1.5rem 1.25rem calc(1rem + env(safe-area-inset-bottom)); }
   .sheet-head { display: flex; align-items: center; gap: 1rem; }
   .sheet-head img { flex: none; width: 4rem; height: 4rem; }
-  .sheet h1 { font-size: 1.375rem; line-height: 1.2; outline: none; }
+  .sheet h1 { font-size: 1.25rem; line-height: 1.2; text-wrap: balance; outline: none; }
   .sheet p { margin-top: .25rem; font-size: 1.0625rem; }
   .sheet ol { margin-top: 1.25rem; padding-left: 1.75rem; font-size: 1.125rem; }
   .sheet li { padding: .4rem 0 .4rem .25rem; }
@@ -238,7 +241,7 @@
 <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
   <div class="sheet-body">
     <div class="sheet-head">
-      <img src="icon-192.png" alt="">
+      <img src="logo-192.png" alt="">
       <div>
         <h1 id="sheet-title" tabindex="-1" autofocus></h1>
         <p id="sheet-text"></p>
@@ -268,9 +271,9 @@ const T = spanish ? {
   offline: when => `Sin internet. Cotización guardada: ${when}`,
   failed: when => `No se pudo actualizar. Cotización guardada: ${when}`,
   install: 'Instalar', wait: 'Un momento…', later: 'Ahora no', close: 'Cerrar',
-  installTitle: 'Instalar Cambio',
+  installTitle: document.title,
   installText: 'Se abre como cualquier otra app y funciona sin internet.',
-  iosText: 'En iPhone son tres pasos:',
+  iosText: 'Para instalarla en iPhone:',
   iosSteps: [`Tocar Compartir ${shareIcon} (si no aparece, tocar ••• primero)`, 'Elegir “Agregar a Inicio”', 'Tocar “Agregar”'],
   menuText: 'Se instala desde el menú del navegador:',
   menuSteps: ['Tocar el menú del navegador (⋮ o ☰)', 'Elegir “Instalar app” o “Agregar a la pantalla principal”'],
@@ -290,9 +293,9 @@ const T = spanish ? {
   offline: when => `No internet. Using rates from ${when}`,
   failed: when => `Couldn’t update. Using rates from ${when}`,
   install: 'Install', wait: 'One moment…', later: 'Not now', close: 'Close',
-  installTitle: 'Install Cambio',
+  installTitle: document.title,
   installText: 'It opens like any other app and works without internet.',
-  iosText: 'On iPhone it takes three steps:',
+  iosText: 'To install it on iPhone:',
   iosSteps: [`Tap Share ${shareIcon} (if you can’t see it, tap ••• first)`, 'Choose “Add to Home Screen”', 'Tap “Add”'],
   menuText: 'Install it from the browser menu:',
   menuSteps: ['Tap the browser menu (⋮ or ☰)', 'Choose “Install app” or “Add to Home screen”'],
