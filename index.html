@@ -148,8 +148,22 @@
   .pad button:active { background: #b9c8c1; }
   .pad .zeros { font-size: 1.375rem; }
   .pad .side { grid-column: 4; background: var(--key-side); }
-  .pad .clear { grid-row: 1 / 3; }
-  .pad .back { grid-row: 3 / 5; }
+  .pad .clear { grid-row: 1; }
+  .pad .back { grid-row: 2; }
+  .pad .scan {
+    grid-column: 4;
+    grid-row: 3 / 5;
+    align-content: center;
+    gap: .25rem;
+    background: var(--ink);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .pad .scan:active { background: #3b4a43; }
+  .pad .scan:focus-visible { outline-color: #fff; }
+  .pad.no-camera .clear { grid-row: 1 / 3; }
+  .pad.no-camera .back { grid-row: 3 / 5; }
 
   .credit { padding: .5rem; text-align: center; font-size: .75rem; }
   .credit a { color: var(--muted); }
@@ -182,7 +196,77 @@
   .go:disabled { opacity: .65; }
   .later { margin-top: .5rem; }
 
+  .camera {
+    width: 100%;
+    max-width: 30rem;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    background: #0a1913;
+    color: #fff;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .camera:not([open]) { display: none; }
+  .camera[open] { display: grid; grid-template: "top" auto "stage" minmax(0, 1fr) "panel" auto / minmax(0, 1fr); }
+  .camera::backdrop { background: #0a1913; }
+  .camera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .camera-top {
+    grid-area: top;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    gap: .5rem;
+    padding: calc(.75rem + env(safe-area-inset-top)) .75rem .75rem;
+  }
+  .camera-codes { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+  .camera-codes button, .camera-close { min-height: 2.75rem; border-radius: 999px; background: rgba(10, 25, 19, .72); font-weight: 700; }
+  .camera-codes button[aria-pressed="true"] { background: var(--full); color: var(--on-full); box-shadow: 0 0 0 2px #fff; }
+  .camera-close { flex: none; display: grid; place-items: center; width: 2.75rem; padding: 0; }
+  .camera-stage { grid-area: stage; position: relative; display: grid; place-items: center; min-height: 0; }
+  /* The shadow dims everything the reader ignores. */
+  .camera-frame {
+    width: min(88%, 26rem);
+    aspect-ratio: 5 / 2;
+    border: 3px solid #fff;
+    border-radius: 1rem;
+    box-shadow: 0 0 0 200vmax rgba(10, 25, 19, .5);
+    transition: border-color .12s;
+  }
+  .camera.found .camera-frame { border-color: #5fe0a5; }
+  .camera-panel {
+    grid-area: panel;
+    position: relative;
+    z-index: 1;
+    padding: 1rem 1.25rem calc(1rem + env(safe-area-inset-bottom));
+    border-radius: 1.25rem 1.25rem 0 0;
+    background: #fff;
+    color: var(--ink);
+  }
+  .camera-read { display: grid; align-content: center; min-height: 5.25rem; font-variant-numeric: tabular-nums; }
+  .camera-number { font-size: 2.25rem; font-weight: 700; line-height: 1.2; }
+  .camera-note { font-size: 1.125rem; }
+  .camera-use {
+    display: block;
+    width: 100%;
+    min-height: 3.25rem;
+    margin-top: .75rem;
+    border-radius: .875rem;
+    background: #1e6b4a;
+    color: #fff;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+  .camera-use:disabled { background: var(--key-side); color: var(--muted); cursor: default; }
+
   @media (orientation: landscape) and (max-height: 34rem) {
+    .camera { max-width: none; }
+    .camera[open] { grid-template: "top panel" auto "stage panel" minmax(0, 1fr) / minmax(0, 1.4fr) minmax(0, 1fr); }
+    .camera-panel { display: grid; align-content: center; border-radius: 0; }
     .app {
       grid-template: "rows pad" minmax(0, 1fr) "info pad" auto "credit pad" auto / minmax(0, 1.1fr) minmax(0, 1fr);
       max-width: none;
@@ -195,6 +279,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .sheet[open], .typing .num::after { animation: none; }
+    .camera-frame { transition: none; }
   }
 </style>
 </head>
@@ -226,13 +311,14 @@
     <button class="install" id="install" data-t="install" hidden>Install</button>
   </div>
 
-  <div class="pad" id="pad">
+  <div class="pad no-camera" id="pad">
     <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
     <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
     <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
     <button data-key="." id="decimal">.</button><button data-key="0">0</button><button class="zeros" data-key="000">000</button>
     <button class="side clear" data-key="clear" data-label="clear">C</button>
     <button class="side back" data-key="back" data-label="back"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 5H20a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H8.500L2.500 12zM12 9.500l5 5M17 9.500l-5 5"/></svg></button>
+    <button class="scan" id="scan" hidden><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.500h3.200l1.600-2.500h6.400l1.600 2.500H20a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H4A1.500 1.500 0 0 1 2.500 18V9A1.500 1.500 0 0 1 4 7.500z"/><circle cx="12" cy="13" r="3.700"/></svg><span data-t="camera">Camera</span></button>
   </div>
 
   <p class="credit"><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></p>
@@ -253,6 +339,26 @@
   </div>
 </dialog>
 
+<dialog class="camera" id="camera" data-label="cameraTitle">
+  <video id="camera-video" playsinline muted></video>
+  <div class="camera-top">
+    <div class="camera-codes" id="camera-codes">
+      <button class="usd" data-code="USD">USD</button>
+      <button class="php" data-code="PHP">PHP</button>
+      <button class="ars" data-code="ARS">ARS</button>
+    </div>
+    <button class="camera-close" id="camera-close" data-label="close"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="camera-stage"><div class="camera-frame" id="camera-frame"></div></div>
+  <div class="camera-panel">
+    <div class="camera-read" role="status">
+      <p class="camera-number" id="camera-number" hidden></p>
+      <p class="camera-note" id="camera-note"></p>
+    </div>
+    <button class="camera-use" id="camera-use" data-t="cameraUse" disabled>Use this number</button>
+  </div>
+</dialog>
+
 <script>
 'use strict';
 
@@ -265,6 +371,14 @@ const shareIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const T = spanish ? {
   USD: 'Dólar', PHP: 'Peso filipino', ARS: 'Peso argentino',
   clear: 'Borrar todo', back: 'Borrar último número',
+  camera: 'Cámara', cameraTitle: 'Leer un precio con la cámara', cameraUse: 'Usar este número',
+  cameraHint: 'Poner el precio dentro del recuadro.',
+  cameraStarting: 'Preparando el lector…',
+  cameraLoading: percent => `Bajando el lector: ${percent} %. Solo la primera vez.`,
+  cameraOffline: 'La primera vez hace falta internet para bajar el lector. Conectarse y volver a abrir la cámara.',
+  cameraFailed: 'No se pudo preparar el lector. Cerrar la cámara y volver a abrirla.',
+  cameraDenied: 'Falta el permiso para usar la cámara. Se da en los ajustes del teléfono o del navegador.',
+  cameraMissing: 'No se pudo abrir la cámara.',
   today: 'hoy',
   updating: 'Actualizando cotización…',
   fresh: when => `Actualizado ${when}`,
@@ -287,6 +401,14 @@ const T = spanish ? {
 } : {
   USD: 'US dollar', PHP: 'Philippine peso', ARS: 'Argentine peso',
   clear: 'Clear', back: 'Delete last digit',
+  camera: 'Camera', cameraTitle: 'Read a price with the camera', cameraUse: 'Use this number',
+  cameraHint: 'Fit the price inside the frame.',
+  cameraStarting: 'Getting the reader ready…',
+  cameraLoading: percent => `Downloading the reader: ${percent}%. Only the first time.`,
+  cameraOffline: 'The reader needs internet the first time. Connect, then open the camera again.',
+  cameraFailed: 'The reader couldn’t start. Close the camera and open it again.',
+  cameraDenied: 'The camera isn’t allowed. You can allow it in your phone or browser settings.',
+  cameraMissing: 'The camera couldn’t be opened.',
   today: 'today',
   updating: 'Updating rates…',
   fresh: when => `Rates updated ${when}`,
@@ -389,6 +511,7 @@ const decimalMark = new Intl.NumberFormat(lang).formatToParts(1.1).find(part => 
 $('decimal').textContent = decimalMark;
 
 function format(n) {
+  n = Number(n.toPrecision(14)); // converting there and back can leave 100.00000000000001
   const digits = Number.isInteger(n) || n >= 1e7 ? { maximumFractionDigits: 0 }
     : n < 0.1 ? { maximumSignificantDigits: 2 }
     : { minimumFractionDigits: 2, maximumFractionDigits: 2 };
@@ -451,6 +574,14 @@ function select(code) {
   render();
 }
 
+// Puts an amount in a row as if it had just been typed there.
+function fill(code, amount) {
+  active = code;
+  value = amount;
+  typed = String(amount);
+  render();
+}
+
 function press(key) {
   let text = typed === null ? '' : typed;
   if (key === 'clear') text = '';
@@ -471,11 +602,11 @@ $('rows').addEventListener('click', event => {
   if (row) select(row.dataset.code);
 });
 $('pad').addEventListener('click', event => {
-  const key = event.target.closest('button');
+  const key = event.target.closest('[data-key]');
   if (key) press(key.dataset.key);
 });
 addEventListener('keydown', event => {
-  if ($('sheet').open || event.ctrlKey || event.metaKey || event.altKey) return;
+  if ($('sheet').open || $('camera').open || event.ctrlKey || event.metaKey || event.altKey) return;
   const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
   if (/^\d$/.test(event.key)) press(event.key);
   else if (event.key === '.' || event.key === ',') press('.');
@@ -596,5 +727,6 @@ if (howToInstall()) {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 if (isInstalled && navigator.storage && navigator.storage.persist) navigator.storage.persist();
 </script>
+<script src="camera.js"></script>
 </body>
 </html>
