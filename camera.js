@@ -564,6 +564,7 @@ function showCamera(message) {
   if (price !== null) {
     $('camera-number').textContent = `${format(price)}\u00a0${pricedIn}`;
     message = CODES.filter(code => code !== pricedIn).map(code => `=\u00a0${format(convert(price, pricedIn, code))}\u00a0${code}`).join(' ');
+    if (card.on && pricedIn !== 'ARS') message += ` ${T.withCard}`; // ARS comes last
   }
   if (message) $('camera-note').textContent = message;
 }
@@ -642,7 +643,6 @@ function stopCamera() {
 
 if (camera.showModal && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof WebAssembly === 'object') {
   $('scan').hidden = false;
-  $('pad').classList.remove('no-camera');
 }
 $('scan').addEventListener('click', () => {
   pricedIn = active;

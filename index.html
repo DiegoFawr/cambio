@@ -9,7 +9,7 @@
 <meta property="og:description" content="Dólar, peso filipino y peso argentino, con o sin internet.">
 <meta property="og:image" content="https://diegofawr.github.io/cambio/logo-maskable-512.png">
 <meta name="color-scheme" content="only light">
-<meta name="theme-color" content="#1e6b4a">
+<meta name="theme-color" content="#e8eeeb">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cambio">
@@ -46,16 +46,26 @@
 
   .app {
     display: grid;
-    grid-template-rows: minmax(0, 1fr) auto minmax(0, 1.1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1.1fr) auto;
     height: 100vh;
     height: 100dvh;
-    min-height: 27rem;
+    min-height: 30rem;
     max-width: 30rem;
     margin: 0 auto;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     -webkit-user-select: none;
     user-select: none;
   }
+
+  .top { display: flex; align-items: center; gap: .25rem; min-height: 3rem; padding: 0 .75rem 0 .25rem; }
+  .icon { flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; }
+  .title { flex: 1; min-width: 0; padding-left: .25rem; font-size: 1.125rem; font-weight: 700; }
+  .icon:not([hidden]) + .title { padding-left: 0; }
+  .card { flex: none; display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .25rem; border-radius: .5rem; font-size: .875rem; font-weight: 600; }
+  .switch { position: relative; width: 2.5rem; height: 1.5rem; border-radius: 1rem; background: #6f7f77; transition: background-color .12s; }
+  .switch::after { content: ""; position: absolute; top: .1875rem; left: .1875rem; width: 1.125rem; height: 1.125rem; border-radius: 50%; background: #fff; transition: transform .12s; }
+  .card[aria-checked="true"] .switch { background: #1e6b4a; }
+  .card[aria-checked="true"] .switch::after { transform: translateX(1rem); }
 
   /* One colour per currency: pale when idle, full when it is the one being typed. */
   .rows { display: grid; grid-auto-rows: minmax(0, 1fr); }
@@ -106,7 +116,7 @@
   }
   @keyframes blink { 50% { opacity: 0; } }
 
-  .info { display: flex; align-items: center; gap: .75rem; padding: .625rem 1rem; }
+  .info { position: relative; display: flex; align-items: center; gap: .75rem; padding: .625rem 1rem; }
   .facts { flex: 1; min-width: 0; }
   .rate { font-size: .9375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .status { font-size: .875rem; color: var(--muted); }
@@ -147,23 +157,25 @@
   }
   .pad button:active { background: #b9c8c1; }
   .pad .zeros { font-size: 1.375rem; }
-  .pad .side { grid-column: 4; background: var(--key-side); }
-  .pad .clear { grid-row: 1; }
-  .pad .back { grid-row: 2; }
-  .pad .scan {
-    grid-column: 4;
-    grid-row: 3 / 5;
-    align-content: center;
-    gap: .25rem;
-    background: var(--ink);
-    color: #fff;
-    font-size: 1rem;
-    font-weight: 600;
-  }
-  .pad .scan:active { background: #3b4a43; }
-  .pad .scan:focus-visible { outline-color: #fff; }
-  .pad.no-camera .clear { grid-row: 1 / 3; }
-  .pad.no-camera .back { grid-row: 3 / 5; }
+  /* These share the column, however many there are: some phones have no camera. */
+  .pad .side { grid-area: 1 / 4 / 5 / 5; display: grid; grid-auto-rows: minmax(0, 1fr); gap: .5rem; }
+  .side button { background: var(--key-side); }
+  .side .tool { align-content: center; gap: .125rem; color: #fff; font-size: .8125rem; font-weight: 600; }
+  .side .tool:focus-visible { outline-color: #fff; }
+  .side .scan { background: var(--ink); }
+  .side .scan:active { background: #3b4a43; }
+  .side .bought { background: #1e6b4a; }
+  .side .bought:active { background: #124a32; }
+  .side .bought:disabled { background: var(--key-side); color: var(--muted); cursor: default; }
+  @media (orientation: portrait) and (max-height: 38rem) { .tool span { display: none; } }
+
+  /* Says what was just done, and lets it be undone */
+  .undo { position: absolute; z-index: 1; display: flex; align-items: center; border-radius: .875rem; background: var(--ink); color: #fff; font-size: .9375rem; font-weight: 600; }
+  .undo:empty { background: none; pointer-events: none; }
+  .undo p { flex: 1; min-width: 0; padding: .5rem 1rem; }
+  .undo button { flex: none; min-height: 2.75rem; padding: 0 1rem; color: #8fe3bd; font-weight: 700; }
+  .undo button:focus-visible { outline-color: #fff; }
+  .info .undo { inset: .25rem .5rem; }
 
   .credit { padding: .5rem; text-align: center; font-size: .75rem; }
   .credit a { color: var(--muted); }
@@ -180,7 +192,7 @@
   }
   .sheet:not([open]) { display: none; }
   .sheet[open] { animation: rise .2s ease-out; }
-  .sheet::backdrop { background: rgba(10, 25, 19, .5); }
+  .sheet::backdrop, .drawer::backdrop { background: rgba(10, 25, 19, .5); }
   @keyframes rise { from { transform: translateY(2rem); opacity: 0; } }
   .sheet-body { padding: 1.5rem 1.25rem calc(1rem + env(safe-area-inset-bottom)); }
   .sheet-head { display: flex; align-items: center; gap: 1rem; }
@@ -195,6 +207,68 @@
   .go { margin-top: 1.5rem; background: #1e6b4a; color: #fff; }
   .go:disabled { opacity: .65; }
   .later { margin-top: .5rem; }
+
+  .drawer {
+    width: min(20rem, 86vw);
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: #fff;
+    color: var(--ink);
+  }
+  .drawer:not([open]) { display: none; }
+  .drawer[open] { animation: slide .18s ease-out; }
+  @keyframes slide { from { transform: translateX(-100%); } }
+  .drawer-body { min-height: 100%; padding: calc(.75rem + env(safe-area-inset-top)) 1rem 1rem calc(1rem + env(safe-area-inset-left)); }
+  .drawer-head { display: flex; align-items: center; gap: .75rem; padding-bottom: .75rem; }
+  .drawer-head img { width: 3rem; height: 3rem; }
+  .drawer-head p { flex: 1; font-size: 1.0625rem; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+  .drawer-item { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 3.75rem; border-top: 1px solid #d5dfda; font-size: 1.125rem; font-weight: 600; text-align: left; }
+  .drawer-item > :nth-child(2) { flex: 1; }
+  .drawer-item svg { flex: none; }
+  .count { min-width: 1.75rem; padding: .125rem .5rem; border-radius: 999px; background: var(--key-side); font-size: 1rem; text-align: center; }
+  .count:empty { display: none; }
+  .percent { width: 4rem; min-height: 2.75rem; padding: 0 .5rem; border: 1px solid #6f7f77; border-radius: .625rem; background: #fff; color: inherit; font: inherit; text-align: right; }
+  .drawer-note { color: var(--muted); font-size: .9375rem; }
+
+  .spent {
+    width: 100%;
+    max-width: 30rem;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    background: var(--page);
+    color: var(--ink);
+  }
+  .spent:not([open]) { display: none; }
+  .spent[open] { display: grid; grid-template: "top" auto "codes" auto "totals" auto "list" minmax(0, 1fr) / minmax(0, 1fr); }
+  .spent::backdrop { background: var(--page); }
+  .spent-top { grid-area: top; display: flex; align-items: center; padding: env(safe-area-inset-top) .75rem 0 .25rem; }
+  .spent h2 { padding-left: .25rem; font-size: 1.25rem; }
+  .spent-codes { grid-area: codes; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; padding: .25rem .75rem; }
+  .spent-codes button { min-height: 2.75rem; border-radius: 999px; background: var(--key-side); font-weight: 700; }
+  .spent-codes button[aria-pressed="true"] { background: var(--full); color: var(--on-full); }
+  .totals { grid-area: totals; margin: .5rem .75rem .75rem; padding: .75rem 1rem; border-radius: 1rem; background: #fff; font-variant-numeric: tabular-nums; }
+  .totals div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; padding: .25rem 0; font-size: 1.0625rem; }
+  .totals dd { margin-left: auto; font-weight: 600; }
+  .totals .sum { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid #d5dfda; font-size: 1.5rem; font-weight: 700; }
+  .totals .sum dd { font-weight: 700; }
+  .spent-list { grid-area: list; overflow-y: auto; overscroll-behavior: contain; padding: 0 .75rem calc(5rem + env(safe-area-inset-bottom)); }
+  .spent-list ul { padding: 0; list-style: none; }
+  .spent-list li { display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; padding: .5rem 0 .5rem 1rem; border-radius: .875rem; background: #fff; font-variant-numeric: tabular-nums; }
+  .spent-list li > div { min-width: 0; }
+  .spent-list .cost { flex: 1; text-align: right; }
+  .what, .paid { font-size: 1.0625rem; font-weight: 600; }
+  .when, .tax { color: var(--muted); font-size: .875rem; }
+  .when::first-letter { text-transform: uppercase; }
+  .none { padding: 1.5rem 1rem; color: var(--muted); font-size: 1.0625rem; text-align: center; text-wrap: balance; }
+  .spent > .undo { inset: auto .75rem calc(.75rem + env(safe-area-inset-bottom)); }
 
   .camera {
     width: 100%;
@@ -268,23 +342,34 @@
     .camera[open] { grid-template: "top panel" auto "stage panel" minmax(0, 1fr) / minmax(0, 1.4fr) minmax(0, 1fr); }
     .camera-panel { display: grid; align-content: center; border-radius: 0; }
     .app {
-      grid-template: "rows pad" minmax(0, 1fr) "info pad" auto "credit pad" auto / minmax(0, 1.1fr) minmax(0, 1fr);
+      grid-template: "top pad" auto "rows pad" minmax(0, 1fr) "info pad" auto "credit pad" auto / minmax(0, 1.1fr) minmax(0, 1fr);
       max-width: none;
-      min-height: 17rem;
+      min-height: 19rem;
     }
+    .top { grid-area: top; }
+    .spent { max-width: none; }
+    .spent[open] { grid-template: "top list" auto "codes list" auto "totals list" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.2fr); }
+    .totals { align-self: start; }
+    .spent-list { padding-top: .75rem; }
     .rows { grid-area: rows; }
     .info { grid-area: info; padding-bottom: 0; }
     .credit { grid-area: credit; padding: .25rem 1rem .5rem; text-align: left; }
     .pad { grid-area: pad; padding: .75rem; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .sheet[open], .typing .num::after { animation: none; }
-    .camera-frame { transition: none; }
+    .sheet[open], .drawer[open], .typing .num::after { animation: none; }
+    .camera-frame, .switch, .switch::after { transition: none; }
   }
 </style>
 </head>
 <body>
 <main class="app">
+  <header class="top">
+    <button class="icon" id="menu" data-label="menu" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6.500h16M4 12h16M4 17.500h16"/></svg></button>
+    <p class="title">Cambio</p>
+    <button class="card" id="card" role="switch" aria-checked="false"><span id="card-text"></span><span class="switch" aria-hidden="true"></span></button>
+  </header>
+
   <div class="rows" id="rows">
     <button class="row usd" data-code="USD" aria-pressed="true">
       <svg class="flag" viewBox="0 0 36 36" aria-hidden="true"><path fill="#fff" d="M0 0h36v36H0z"/><path stroke="#b22234" stroke-width="5.14" d="M0 2.57h36M0 12.86h36M0 23.14h36M0 33.43h36"/><path fill="#3c3b6e" d="M0 0h19v20.57H0z"/><g fill="#fff"><circle cx="9" cy="6.5" r="1.3"/><circle cx="14.5" cy="6.5" r="1.3"/><circle cx="6" cy="11" r="1.3"/><circle cx="11.7" cy="11" r="1.3"/><circle cx="4" cy="15.7" r="1.3"/><circle cx="9" cy="15.7" r="1.3"/><circle cx="14.5" cy="15.7" r="1.3"/></g></svg>
@@ -309,16 +394,20 @@
       <p class="status" id="status" role="status"></p>
     </div>
     <button class="install" id="install" data-t="install" hidden>Install</button>
+    <div class="undo" id="saved" role="status"></div>
   </div>
 
-  <div class="pad no-camera" id="pad">
+  <div class="pad" id="pad">
     <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
     <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
     <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
     <button data-key="." id="decimal">.</button><button data-key="0">0</button><button class="zeros" data-key="000">000</button>
-    <button class="side clear" data-key="clear" data-label="clear">C</button>
-    <button class="side back" data-key="back" data-label="back"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 5H20a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H8.500L2.500 12zM12 9.500l5 5M17 9.500l-5 5"/></svg></button>
-    <button class="scan" id="scan" hidden><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.500h3.200l1.600-2.500h6.400l1.600 2.500H20a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H4A1.500 1.500 0 0 1 2.500 18V9A1.500 1.500 0 0 1 4 7.500z"/><circle cx="12" cy="13" r="3.700"/></svg><span data-t="camera">Camera</span></button>
+    <div class="side">
+    <button data-key="clear" data-label="clear">C</button>
+    <button data-key="back" data-label="back"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 5H20a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H8.500L2.500 12zM12 9.500l5 5M17 9.500l-5 5"/></svg></button>
+    <button class="tool scan" id="scan" hidden><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.500h3.200l1.600-2.500h6.400l1.600 2.500H20a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H4A1.500 1.500 0 0 1 2.500 18V9A1.500 1.500 0 0 1 4 7.500z"/><circle cx="12" cy="13" r="3.700"/></svg><span data-t="camera">Camera</span></button>
+    <button class="tool bought" id="bought" data-label="boughtLabel" hidden><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 12.500l5 5L19.500 7"/></svg><span data-t="bought">Bought</span></button>
+    </div>
   </div>
 
   <p class="credit"><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></p>
@@ -338,6 +427,42 @@
     <button class="later" id="sheet-close"></button>
   </div>
 </dialog>
+
+<dialog class="drawer" id="drawer" data-label="menu">
+  <div class="drawer-body">
+    <div class="drawer-head">
+      <img src="logo-192.png" alt="">
+      <p id="drawer-title"></p>
+      <button class="icon" id="drawer-close" data-label="close"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <button class="drawer-item" id="open-spent"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.500 8h13l1 12.500h-15zM8.500 10.500V7a3.500 3.500 0 0 1 7 0v3.500"/></svg><span data-t="purchases">Purchases</span><span class="count" id="spent-count"></span></button>
+    <label class="drawer-item"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.500" y="5" width="19" height="14" rx="2.500"/><path d="M2.500 10h19M6.500 15h4"/></svg><span data-t="percentLabel">Card surcharge</span><input class="percent" id="percent" inputmode="decimal" autocomplete="off" maxlength="5">%</label>
+    <p class="drawer-note" data-t="percentNote"></p>
+  </div>
+</dialog>
+
+<dialog class="spent" id="spent" aria-labelledby="spent-title">
+  <div class="spent-top">
+    <button class="icon" id="spent-close" data-label="goBack"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.500 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h2 id="spent-title" data-t="purchases">Purchases</h2>
+  </div>
+  <div class="spent-codes" id="spent-codes">
+    <button class="usd" data-code="USD">USD</button>
+    <button class="php" data-code="PHP">PHP</button>
+    <button class="ars" data-code="ARS">ARS</button>
+  </div>
+  <dl class="totals">
+    <div><dt data-t="untaxed">Before taxes</dt><dd id="untaxed"></dd></div>
+    <div><dt data-t="taxes">Taxes</dt><dd id="taxes"></dd></div>
+    <div class="sum"><dt data-t="total">Total</dt><dd id="total"></dd></div>
+  </dl>
+  <div class="spent-list">
+    <ul id="spent-list"></ul>
+    <p class="none" id="spent-none" data-t="noPurchases"></p>
+  </div>
+  <div class="undo" id="removed" role="status"></div>
+</dialog>
+<template id="spent-row"><li><div><p class="what"></p><p class="when"></p></div><div class="cost"><p class="paid"></p><p class="tax"></p></div><button class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.500h16M9 6.500V4h6v2.500M6 6.500l1 13.500h10l1-13.500M10 10.500v6M14 10.500v6"/></svg></button></li></template>
 
 <dialog class="camera" id="camera" data-label="cameraTitle">
   <video id="camera-video" playsinline muted></video>
@@ -379,6 +504,14 @@ const T = spanish ? {
   cameraFailed: 'No se pudo preparar el lector. Cerrar la cámara y volver a abrirla.',
   cameraDenied: 'Falta el permiso para usar la cámara. Se da en los ajustes del teléfono o del navegador.',
   cameraMissing: 'No se pudo abrir la cámara.',
+  byCard: percent => `Con tarjeta +${percent}`, withCard: 'con tarjeta',
+  bought: 'Compré', boughtLabel: 'Guardar esta compra', undo: 'Deshacer',
+  saved: amount => `Guardado en Compras: ${amount}`, notSaved: 'No se pudo guardar en este teléfono.',
+  menu: 'Menú', goBack: 'Volver', purchases: 'Compras',
+  percentLabel: 'Recargo de tarjeta', percentNote: 'Impuesto que suman las tarjetas argentinas a las compras en el exterior.',
+  untaxed: 'Sin impuestos', taxes: 'Impuestos', total: 'Total', taxesOf: amount => `${amount} de impuestos`,
+  noPurchases: 'Todavía no hay compras. Al tocar ✓ después de convertir un precio, queda guardado aquí.',
+  remove: amount => `Borrar la compra de ${amount}`, removed: 'Compra borrada',
   today: 'hoy',
   updating: 'Actualizando cotización…',
   fresh: when => `Actualizado ${when}`,
@@ -409,6 +542,14 @@ const T = spanish ? {
   cameraFailed: 'The reader couldn’t start. Close the camera and open it again.',
   cameraDenied: 'The camera isn’t allowed. You can allow it in your phone or browser settings.',
   cameraMissing: 'The camera couldn’t be opened.',
+  byCard: percent => `By card +${percent}`, withCard: 'by card',
+  bought: 'Bought', boughtLabel: 'Save this purchase', undo: 'Undo',
+  saved: amount => `Saved in Purchases: ${amount}`, notSaved: 'It couldn’t be saved on this phone.',
+  menu: 'Menu', goBack: 'Back', purchases: 'Purchases',
+  percentLabel: 'Card surcharge', percentNote: 'Tax that Argentine cards add to purchases abroad.',
+  untaxed: 'Before taxes', taxes: 'Taxes', total: 'Total', taxesOf: amount => `${amount} in taxes`,
+  noPurchases: 'No purchases yet. Tap ✓ after converting a price and it is saved here.',
+  remove: amount => `Delete the ${amount} purchase`, removed: 'Purchase deleted',
   today: 'today',
   updating: 'Updating rates…',
   fresh: when => `Rates updated ${when}`,
@@ -437,7 +578,7 @@ document.querySelectorAll('[data-label]').forEach(el => { el.setAttribute('aria-
 
 const store = {
   get(key) { try { return JSON.parse(localStorage.getItem('cambio.' + key)); } catch { return null; } },
-  set(key, value) { try { localStorage.setItem('cambio.' + key, JSON.stringify(value)); } catch {} }
+  set(key, value) { try { localStorage.setItem('cambio.' + key, JSON.stringify(value)); return true; } catch { return false; } }
 };
 
 /* ---------- Rates: units of each currency per 1 USD ---------- */
@@ -506,7 +647,11 @@ let active = last && CODES.includes(last.active) ? last.active : 'USD';
 let value = last && last.value > 0 ? last.value : 1; // amount in the active currency
 let typed = null; // digits as typed, or null when the next digit starts a new amount
 
-const convert = (amount, from, to) => amount / rates[from] * rates[to];
+// Argentine cards add a tax to what is bought abroad. With the switch on, amounts in ARS include it.
+const savedCard = store.get('card') || {};
+const card = { on: savedCard.on === true, percent: savedCard.percent >= 0 && savedCard.percent <= 100 ? savedCard.percent : 30 };
+const rateOf = code => rates[code] * (code === 'ARS' && card.on ? 1 + card.percent / 100 : 1);
+const convert = (amount, from, to) => amount / rateOf(from) * rateOf(to);
 const decimalMark = new Intl.NumberFormat(lang).formatToParts(1.1).find(part => part.type === 'decimal').value;
 $('decimal').textContent = decimalMark;
 
@@ -526,6 +671,11 @@ function formatTyped(text) {
 const rows = [...document.querySelectorAll('.row')];
 
 function render() {
+  const byCard = T.byCard(new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 2, numberingSystem: 'latn' }).format(card.percent / 100));
+  $('card').setAttribute('aria-checked', card.on);
+  $('card-text').textContent = byCard;
+  document.querySelector('.row.ars .name').textContent = card.on ? byCard : T.ARS;
+  $('bought').disabled = !(value > 0);
   for (const row of rows) {
     const code = row.dataset.code;
     const isActive = code === active;
@@ -536,7 +686,6 @@ function render() {
   }
   fitAmounts();
   $('rate').textContent = `1\u00a0USD =\u00a0${format(rates.PHP)}\u00a0PHP =\u00a0${format(rates.ARS)}\u00a0ARS`;
-  document.querySelector('meta[name="theme-color"]').content = active === 'USD' ? '#1e6b4a' : '#dcebe2';
   store.set('last', { active, value });
 }
 
@@ -582,6 +731,12 @@ function fill(code, amount) {
   render();
 }
 
+function setCard(change) {
+  Object.assign(card, change);
+  store.set('card', card);
+  render();
+}
+
 function press(key) {
   let text = typed === null ? '' : typed;
   if (key === 'clear') text = '';
@@ -601,12 +756,13 @@ $('rows').addEventListener('click', event => {
   const row = event.target.closest('.row');
   if (row) select(row.dataset.code);
 });
+$('card').addEventListener('click', () => setCard({ on: !card.on }));
 $('pad').addEventListener('click', event => {
   const key = event.target.closest('[data-key]');
   if (key) press(key.dataset.key);
 });
 addEventListener('keydown', event => {
-  if ($('sheet').open || $('camera').open || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (document.querySelector('dialog[open]') || event.ctrlKey || event.metaKey || event.altKey) return;
   const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
   if (/^\d$/.test(event.key)) press(event.key);
   else if (event.key === '.' || event.key === ',') press('.');
@@ -727,6 +883,7 @@ if (howToInstall()) {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 if (isInstalled && navigator.storage && navigator.storage.persist) navigator.storage.persist();
 </script>
+<script src="purchases.js"></script>
 <script src="camera.js"></script>
 </body>
 </html>
