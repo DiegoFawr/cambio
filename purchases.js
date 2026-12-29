@@ -57,21 +57,6 @@ function showPurchases() {
   }));
 }
 
-// Says what happened and, for a few seconds, lets it be undone.
-function offerUndo(box, message, undo) {
-  clearTimeout(box.timer);
-  const text = document.createElement('p');
-  text.textContent = message;
-  box.replaceChildren(text);
-  if (undo) {
-    const button = document.createElement('button');
-    button.textContent = T.undo;
-    button.addEventListener('click', () => { box.replaceChildren(); undo(); });
-    box.append(button);
-  }
-  box.timer = setTimeout(() => box.replaceChildren(), 6000);
-}
-
 $('bought').addEventListener('click', () => {
   if (!(value > 0) || Date.now() - lastSave < 700) return; // a double tap is one purchase
   lastSave = Date.now();
@@ -103,6 +88,7 @@ $('menu').addEventListener('click', () => {
   refreshPurchases();
   showPercent();
   $('drawer').showModal();
+  findVersion();
 });
 $('drawer-close').addEventListener('click', () => $('drawer').close());
 $('drawer').addEventListener('click', event => { if (event.target === $('drawer')) $('drawer').close(); });

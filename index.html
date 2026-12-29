@@ -140,6 +140,9 @@
     color: #fff;
     font-weight: 600;
   }
+  .update { max-width: 8.5rem; padding: 0 .75rem; background: #1e6b4a; font-size: 1rem; line-height: 1.15; }
+  .update:disabled { opacity: .65; }
+  .update:not([hidden]) + .install { display: none; }
 
   .pad {
     display: grid;
@@ -232,7 +235,7 @@
   .count { min-width: 1.75rem; padding: .125rem .5rem; border-radius: 999px; background: var(--key-side); font-size: 1rem; text-align: center; }
   .count:empty { display: none; }
   .percent { width: 4rem; min-height: 2.75rem; padding: 0 .5rem; border: 1px solid #6f7f77; border-radius: .625rem; background: #fff; color: inherit; font: inherit; text-align: right; }
-  .drawer-note { color: var(--muted); font-size: .9375rem; }
+  .drawer-note { padding-bottom: .75rem; color: var(--muted); font-size: .9375rem; }
 
   .spent {
     width: 100%;
@@ -393,6 +396,7 @@
       <p class="rate" id="rate"></p>
       <p class="status" id="status" role="status"></p>
     </div>
+    <button class="install update" data-t="updateApp" hidden>Update app</button>
     <button class="install" id="install" data-t="install" hidden>Install</button>
     <div class="undo" id="saved" role="status"></div>
   </div>
@@ -438,6 +442,8 @@
     <button class="drawer-item" id="open-spent"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.500 8h13l1 12.500h-15zM8.500 10.500V7a3.500 3.500 0 0 1 7 0v3.500"/></svg><span data-t="purchases">Purchases</span><span class="count" id="spent-count"></span></button>
     <label class="drawer-item"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.500" y="5" width="19" height="14" rx="2.500"/><path d="M2.500 10h19M6.500 15h4"/></svg><span data-t="percentLabel">Card surcharge</span><input class="percent" id="percent" inputmode="decimal" autocomplete="off" maxlength="5">%</label>
     <p class="drawer-note" data-t="percentNote"></p>
+    <div class="drawer-item version"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.800 13.500A8 8 0 1 1 17.700 6.400L20.500 9M20.500 4v5h-5"/></svg><span id="version"></span><button class="install update" data-t="update" hidden>Update</button></div>
+    <p class="drawer-note" id="version-note" role="status"></p>
   </div>
 </dialog>
 
@@ -512,6 +518,11 @@ const T = spanish ? {
   untaxed: 'Sin impuestos', taxes: 'Impuestos', total: 'Total', taxesOf: amount => `${amount} de impuestos`,
   noPurchases: 'Todavía no hay compras. Al tocar ✓ después de convertir un precio, queda guardado aquí.',
   remove: amount => `Borrar la compra de ${amount}`, removed: 'Compra borrada',
+  version: number => `Versión ${number}`, searching: 'Buscando una versión nueva…',
+  newest: 'Es la más nueva.', newer: number => `Hay una versión nueva: la ${number}.`,
+  versionOffline: 'Sin internet para buscar una versión nueva.', versionFailed: 'No se pudo buscar una versión nueva.',
+  update: 'Actualizar', updateApp: 'Actualizar app', updatingApp: 'Actualizando…',
+  updated: number => `App actualizada a la versión ${number}`, updateFailed: 'No se pudo actualizar la app. Probar de nuevo con mejor señal.',
   today: 'hoy',
   updating: 'Actualizando cotización…',
   fresh: when => `Actualizado ${when}`,
@@ -550,6 +561,11 @@ const T = spanish ? {
   untaxed: 'Before taxes', taxes: 'Taxes', total: 'Total', taxesOf: amount => `${amount} in taxes`,
   noPurchases: 'No purchases yet. Tap ✓ after converting a price and it is saved here.',
   remove: amount => `Delete the ${amount} purchase`, removed: 'Purchase deleted',
+  version: number => `Version ${number}`, searching: 'Looking for a newer version…',
+  newest: 'It’s the newest.', newer: number => `There’s a newer one: version ${number}.`,
+  versionOffline: 'No internet to look for a newer version.', versionFailed: 'Couldn’t look for a newer version.',
+  update: 'Update', updateApp: 'Update app', updatingApp: 'Updating…',
+  updated: number => `App updated to version ${number}`, updateFailed: 'The app couldn’t update. Try again with a better signal.',
   today: 'today',
   updating: 'Updating rates…',
   fresh: when => `Rates updated ${when}`,
@@ -601,19 +617,23 @@ let net = 'updating'; // updating | fresh | offline | failed
 let refreshing = false;
 let retryTimer;
 
-async function load({ url, pick }) {
+async function ask(url) {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 8000);
   try {
     const response = await fetch(url, { cache: 'no-store', signal: abort.signal });
     if (!response.ok) throw new Error('HTTP ' + response.status);
-    const { PHP, ARS } = pick(await response.json());
-    const result = { USD: 1, PHP, ARS, savedAt: Date.now() };
-    if (!usable(result)) throw new Error('Unexpected rates');
-    return result;
+    return await response.text();
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function load({ url, pick }) {
+  const { PHP, ARS } = pick(JSON.parse(await ask(url)));
+  const result = { USD: 1, PHP, ARS, savedAt: Date.now() };
+  if (!usable(result)) throw new Error('Unexpected rates');
+  return result;
 }
 
 async function refresh({ quiet = false } = {}) {
@@ -703,6 +723,21 @@ function showStatus() {
   const el = $('status');
   el.textContent = net === 'updating' ? T.updating : T[net](describe(rates.savedAt));
   el.className = 'status' + (net === 'offline' || net === 'failed' ? ' saved' : net === 'updating' ? ' updating' : '');
+}
+
+// Says what happened and, for a few seconds, lets it be undone.
+function offerUndo(box, message, undo) {
+  clearTimeout(box.timer);
+  const text = document.createElement('p');
+  text.textContent = message;
+  box.replaceChildren(text);
+  if (undo) {
+    const button = document.createElement('button');
+    button.textContent = T.undo;
+    button.addEventListener('click', () => { box.replaceChildren(); undo(); });
+    box.append(button);
+  }
+  box.timer = setTimeout(() => box.replaceChildren(), 6000);
 }
 
 function describe(time) {
@@ -865,15 +900,84 @@ $('sheet-go').addEventListener('click', () => SHEETS[sheetKind].run());
 $('sheet-close').addEventListener('click', () => $('sheet').close());
 $('sheet').addEventListener('click', event => { if (event.target === $('sheet')) $('sheet').close(); });
 
+/* ---------- App version ---------- */
+
+// The version of this copy: the same number as in sw.js, to be raised in both with every change.
+const VERSION = 6;
+let newest = VERSION; // the one at the link
+let updating = false;
+
+function showVersion(note) {
+  $('version').textContent = T.version(VERSION);
+  $('version-note').textContent = note;
+  for (const button of document.querySelectorAll('.update')) {
+    button.hidden = newest <= VERSION;
+    button.disabled = updating;
+    button.textContent = updating ? T.updatingApp : T[button.dataset.t];
+  }
+}
+
+async function findVersion() {
+  try {
+    newest = Number((await ask('sw.js')).match(/cambio-v(\d+)/)[1]);
+  } catch {
+    if (newest <= VERSION) showVersion(navigator.onLine ? T.versionFailed : T.versionOffline);
+    return;
+  }
+  if (newest > VERSION) {
+    showVersion(T.newer(newest));
+    saveVersion().catch(() => {}); // ready by the time it is wanted, and for the next start
+  } else showVersion(T.newest);
+}
+
+// Saves the newest version on the phone. From then on, that is the one that opens.
+async function saveVersion() {
+  const registration = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
+  if (!registration) return; // this browser keeps no copy: it opens what is at the link
+  const saved = () => caches.match('./', { cacheName: 'cambio-v' + newest });
+  if (!await saved()) await registration.update();
+  const worker = registration.installing || registration.waiting || registration.active;
+  await new Promise((done, fail) => {
+    const look = () => {
+      if (worker.state === 'activated') done();
+      if (worker.state === 'redundant') fail(new Error('Not saved'));
+    };
+    worker.addEventListener('statechange', look);
+    look();
+  });
+  if (!await saved()) throw new Error('Not saved');
+}
+
+async function updateApp() {
+  updating = true;
+  showVersion(T.newer(newest));
+  try {
+    await Promise.race([saveVersion(), new Promise((_, fail) => setTimeout(fail, 30000))]);
+    location.reload();
+  } catch {
+    updating = false;
+    showVersion(T.updateFailed);
+    offerUndo($('saved'), T.updateFailed);
+  }
+}
+
+document.querySelectorAll('.update').forEach(button => button.addEventListener('click', updateApp));
+
 /* ---------- Start ---------- */
 
 render();
 refresh();
+showVersion(T.searching);
+findVersion();
+if (last && store.get('version') !== VERSION) offerUndo($('saved'), T.updated(VERSION));
+store.set('version', VERSION);
 addEventListener('online', refresh);
 addEventListener('offline', refresh);
+addEventListener('online', findVersion);
 document.addEventListener('visibilitychange', () => {
-  const stale = net !== 'fresh' || Date.now() - rates.savedAt > 10 * 60 * 1000;
-  if (document.visibilityState === 'visible' && stale) refresh();
+  if (document.visibilityState !== 'visible') return;
+  if (net !== 'fresh' || Date.now() - rates.savedAt > 10 * 60 * 1000) refresh();
+  findVersion();
 });
 
 if (howToInstall()) {
