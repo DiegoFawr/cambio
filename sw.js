@@ -1,7 +1,7 @@
 // Keeps a copy of the app on the phone so it opens without internet.
 // Each launch uses that copy and quietly fetches a newer one for next time.
 // Exchange rates and the camera's text reader are not handled here: the page stores them itself.
-const CACHE = 'cambio-v4';
+const CACHE = 'cambio-v5';
 const FILES = ['./', 'purchases.js', 'camera.js', 'manifest.json', 'logo-192.png', 'logo-512.png', 'logo-maskable-512.png', 'logo-180.png'];
 
 self.addEventListener('install', event => {

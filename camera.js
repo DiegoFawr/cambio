@@ -141,8 +141,10 @@ const isMark = (shape, tall) => shape.h < tall * .65 && shape.h > tall * .07 && 
 // Rows of shapes that could be figures: about the same height, side by side. Best first.
 function rowsOf({ owner, shapes }, w, h) {
   const inside = shapes.filter(shape => !shape.edge), rows = [];
+  // A 1 in thin letters is a mere line. So is the edge of a label, but that one doesn't match the figures next to it.
+  const thin = shape => shape.w < shape.h * .12, level = (a, b) => Math.abs(a.h - b.h) < b.h * .2 && Math.abs(a.y - b.y) < b.h * .2;
   const figures = inside.filter(({ w: wide, h: tall, ink }) =>
-    tall > h * .065 && tall < h * .8 && wide > tall * .12 && wide < tall * 4.5 && ink > wide * tall * .12);
+    tall > h * .065 && tall < h * .8 && wide > tall * .04 && wide < tall * 4.5 && ink > wide * tall * .12);
   for (const shape of figures.sort((a, b) => a.x0 - b.x0)) {
     let home = null, nearest = Infinity;
     for (const row of rows) {
@@ -151,13 +153,14 @@ function rowsOf({ owner, shapes }, w, h) {
       if (gap < -tall * .5 || gap > tall * 1.7 || Math.abs(gap) >= nearest) continue;
       const alike = size => shape.h > size * .62 && shape.h < size * 1.6;
       if (!(alike(tall) || alike(last.h)) || shared < Math.min(shape.h, last.h) * .6) continue;
+      if ((thin(shape) || thin(last)) && !level(shape, last)) continue;
       // A wide gap is fine in typewriter-like letters, when a dot or comma stands in it.
       if (gap < tall * .8 || inside.some(mark => isMark(mark, tall) && mark.x0 > last.x1 - tall * .15 && mark.x1 < shape.x0 + tall * .15
         && mark.y > foot - tall * .4 && mark.y0 < foot + tall * .1)) { home = row; nearest = Math.abs(gap); }
     }
     if (home) home.push(shape); else rows.push([shape]);
   }
-  return rows.map(row => {
+  return rows.filter(row => !row.every(thin)).map(row => {
     const n = row.length, tall = middle(row.map(f => f.h)), x0 = row[0].x0, x1 = Math.max(...row.map(f => f.x1));
     const mx = row.reduce((sum, f) => sum + f.x, 0) / n, my = row.reduce((sum, f) => sum + f.y, 0) / n;
     const tilt = n < 2 ? 0 : between(row.reduce((sum, f) => sum + (f.x - mx) * (f.y - my), 0) / row.reduce((sum, f) => sum + (f.x - mx) ** 2, 1), -.3, .3);
@@ -223,9 +226,10 @@ function startsWithSign(row) {
   const { figures, tall, line } = row;
   if (figures.length < 2 || markAfterFirst(row)) return false;
   const [sign, ...rest] = figures;
-  // ₱ and P: wide at the top, with a stem down the left side and nothing at the lower right. No figure is like that.
-  const [top, waist, foot] = reaches(row, sign, [.05, .4], [.3, .45], [.78, .97]);
-  if (top.right > .8 && waist.left < .2 && foot.left < .35 && foot.right < .68) return true;
+  // ₱ and P: wide at the top, with a stem down the left side and nothing at the lower right. No figure is like that:
+  // a 9 may end at the lower left too, but gets there from the right.
+  const [top, waist, stem, foot] = reaches(row, sign, [.05, .4], [.3, .45], [.64, .74], [.78, .97]);
+  if (top.right > .8 && waist.left < .2 && stem.left < .32 && foot.left < .45 && foot.right < .74) return true;
   // $ reaches above and below the figures next to it, by about the same.
   const head = f => f.y0 - line(f.x), base = f => f.y1 - line(f.x);
   const above = Math.min(...rest.map(head)) - head(sign), below = base(sign) - Math.max(...rest.map(base));
@@ -277,15 +281,21 @@ function copyShapes({ grey, w, h }, light, owner, count, wanted, tall) {
   return { canvas, x0, y0 };
 }
 
+// The usual width of a figure, leaving out the narrow 1s.
+function usualWidth(figures) {
+  const widest = Math.max(...figures.filter(f => f.w < f.h * .85).map(f => f.w)); // wider ones are two that touch
+  return middle(figures.map(f => f.w).filter(w => w > widest * .65));
+}
+
 // How many figures a shape holds, going by its width: touching ones make a single wide shape.
 const figuresIn = (shape, usual) => (shape.w + usual * .12) / (usual * 1.12);
 
 // The row on its own: level, black on white, always the same size, with small cents written out (129⁹⁹ -> 129.99).
 // Also tells how many characters there are and how many of them follow the last dot or comma,
 // to check what the reader says. Null when part of the number seems to be missing.
-function writeRow(row, skip, margin, widen) {
+function writeRow(row, skip, margin, widen, lean) {
   const { picture, owner, shapes, tall, tilt, line, x1: end } = row, figures = row.figures.slice(skip), x0 = figures[0].x0;
-  const close = shapes.filter(s => !s.edge && !row.figures.includes(s) && s.x > x0 && s.y0 > line(s.x) - tall * .75 && s.y1 < line(s.x) + tall * .85).sort((a, b) => a.x0 - b.x0);
+  const close = shapes.filter(s => !s.edge && !row.figures.includes(s) && s.x > (skip ? row.figures[0].x1 : x0) && s.y0 > line(s.x) - tall * .75 && s.y1 < line(s.x) + tall * .85).sort((a, b) => a.x0 - b.x0);
   const marks = close.filter(s => isMark(s, tall) && s.y > line(s.x) + tall * .18);
 
   // Smaller figures right after the row: cents, if there are two of them and they are raised or follow a mark.
@@ -299,7 +309,7 @@ function writeRow(row, skip, margin, widen) {
   }
   // Something tall enough to be one more figure stands right next to the row, maybe cut by the frame:
   // better no number than half of one.
-  if (shapes.some(s => !row.figures.includes(s) && s.h > tall * .5 && s.h < tall * 1.6 && s.w < tall * 1.2 && s.w > s.h * .12 && Math.abs(s.y - line(s.x)) < tall * .45
+  if (shapes.some(s => !row.figures.includes(s) && s.h > tall * .5 && s.h < tall * 1.6 && s.w < tall * 1.2 && s.w > s.h * .04 && Math.abs(s.y - line(s.x)) < tall * .45
     && !small.includes(s) && (Math.abs(s.x0 - end) < tall * .4 || (!skip && Math.abs(x0 - s.x1) < tall * .4)))) return null;
   const mark = marks.find(m => m.x > end && m.x0 < end + tall * .6);
   let cents = null;
@@ -320,9 +330,9 @@ function writeRow(row, skip, margin, widen) {
     && !figures.some(f => s.x0 >= f.x0 - 1 && s.x1 <= f.x1 + 1))) return null;
   const scale = SIZE / tall, edge = SIZE * margin, right = Math.max(...body.map(s => s.x1));
   const above = Math.max(tall / 2, ...body.map(s => line(s.x) - s.y0)) * scale, below = Math.max(tall / 2, ...body.map(s => s.y1 - line(s.x))) * scale;
-  const stretch = between(widen / middle(figures.map(f => f.w / f.h)), 1, 1.6), centsWide = cents ? cents.wide * SIZE / cents.size + SIZE * .55 : 0;
+  const usual = usualWidth(figures), stretch = between(widen * tall / usual, 1, 1.6), centsWide = cents ? cents.wide * SIZE / cents.size + SIZE * .55 : 0;
   const canvas = document.createElement('canvas');
-  canvas.width = Math.ceil(((right - x0) * scale + centsWide) * stretch + edge * 2);
+  canvas.width = Math.ceil(((right - x0) * scale + centsWide + lean * (above + below)) * stretch + edge * 2);
   canvas.height = Math.ceil(above + below + edge * 2);
   const pen = canvas.getContext('2d');
   pen.fillStyle = '#fff';
@@ -330,24 +340,24 @@ function writeRow(row, skip, margin, widen) {
   pen.fillStyle = '#000';
   pen.imageSmoothingQuality = 'high';
   pen.globalCompositeOperation = 'darken';
-  pen.translate(edge, edge + above - SIZE / 2);
+  pen.translate(edge, edge + above);
   pen.scale(stretch, 1);
+  pen.transform(1, 0, -lean, 1, lean * below, 0);
   const main = copyShapes(picture, row.light, owner, shapes.length, body, tall);
   pen.save();
-  pen.translate(0, SIZE / 2);
   pen.rotate(-Math.atan(tilt));
   pen.scale(scale, scale);
   pen.drawImage(main.canvas, main.x0 - x0, main.y0 - line(x0));
   pen.restore();
   if (cents) {
     const copy = copyShapes(picture, row.light, owner, shapes.length, cents.shapes, cents.size);
-    pen.translate((right - x0) * scale, 0);
+    pen.translate((right - x0) * scale, -SIZE / 2);
     pen.fillRect(SIZE * .16, SIZE * .85, SIZE * .15, SIZE * .15);
     pen.translate(SIZE * .5, 0);
     pen.scale(SIZE / cents.size, SIZE / cents.size);
     pen.drawImage(copy.canvas, copy.x0 - cents.x0, copy.y0 - cents.y0);
   }
-  const usual = middle(figures.map(f => f.w)), count = list => list.reduce((sum, f) => sum + Math.max(1, Math.round(figuresIn(f, usual))), 0);
+  const count = list => list.reduce((sum, f) => sum + Math.max(1, Math.round(figuresIn(f, usual))), 0);
   const lastMark = inner.length ? Math.max(...inner.map(m => m.x)) : null;
   return {
     canvas,
@@ -393,26 +403,33 @@ function amountIn(text, afterMark, signSeen) {
 // that width and its foot stands further left; a 1 is narrow, or widest at the foot, and stands on the right.
 function fixSevens(text, row, figures) {
   const places = [...text].map((c, i) => /[\s.,]/.test(c) ? -1 : i).filter(i => i >= 0);
-  if (places.length < figures.length || !/[17]/.test(text)) return text; // some are touching: can't tell which is which
-  const usual = middle(figures.map(f => f.w)), characters = [...text];
+  if (places.length < figures.length || !/[17\\/|]/.test(text)) return text; // some are touching: can't tell which is which
+  const usual = usualWidth(figures), characters = [...text];
   figures.forEach((f, i) => {
     const read = characters[places[i]];
+    if (/[\\/|]/.test(read) && f.w < f.h * .28 && /^[\d\s.,\\/|]+$/.test(text)) characters[places[i]] = '1'; // a mere line among figures
     if (read !== '1' && read !== '7') return;
     const [top, waist, foot] = reaches(row, f, [.04, .16], [.45, .7], [.8, .97]).map(span => ({ ...span, wide: span.right - span.left }));
     if (read === '1' && f.w > usual * .8 && top.wide > .75 && waist.wide < top.wide * .75) characters[places[i]] = '7';
-    if (read === '7' && f.w < usual * .85 && foot.right > .92) characters[places[i]] = '1';
+    if (read === '7' && f.w < usual * .85 && foot.right > .92 && top.wide < .8) characters[places[i]] = '1';
   });
   return characters.join('');
 }
 
+// Whether a shape sticks out at the foot, as a figure touching a dot does.
+function dotAtFoot(row, shape) {
+  const [body, foot] = reaches(row, shape, [0, .8], [.84, 1]);
+  return foot.right - body.right > .08 || body.left - foot.left > .08;
+}
+
 // Whether what was read agrees with the shapes it was read from: as many characters as there is room for,
 // and no shape with room for an unseen dot, as "4." in 4.99.
-function agreesWithShapes(text, figures, { characters, afterMark, cents }) {
+function agreesWithShapes(text, row, figures, { characters, afterMark, cents }) {
   const read = text.replace(/[\s.,]/g, ''), body = cents ? read.slice(0, -2) : read;
   const dotless = afterMark === null && !/[.,]/.test(text) && digitsIn(text).length > 2;
   if (body.length === figures.length) { // one shape each: every figure must be about as wide as the others
     const wides = figures.filter((_, i) => /[02-9]/.test(body[i])), usual = middle(wides.map(f => f.w));
-    return wides.every(f => figuresIn(f, usual) < (dotless ? 1.2 : 1.5));
+    return wides.every(f => figuresIn(f, usual) < (dotless && dotAtFoot(row, f) ? 1.2 : 1.5));
   }
   if (read.length !== characters) return false;
   const usual = Math.min(...figures.slice(/^\D/.test(text) ? 1 : 0).filter(f => f.w > f.h * .42).map(f => f.w));
@@ -422,13 +439,17 @@ function agreesWithShapes(text, figures, { characters, afterMark, cents }) {
   });
 }
 
+// Two ways of writing a row, in turns: what one makes hard to read, the other may not.
+// Both lean the figures a little to the right: the reader copes well with that, and badly with figures
+// that lean to the left or are crooked, as those of price guns and rubber stamps often are.
+const WAYS = [[.3, .62, .1], [.3, .75, .15]]; // margin, least width of a figure and lean, for a height of 1
+
 async function readRow(reader, row, skip, turn) {
-  // Two ways of writing it, in turns: what one makes hard to read, the other may not.
-  const written = writeRow(row, skip, ...(turn % 2 ? [.15, .75] : [.3, .62]));
+  const written = writeRow(row, skip, ...WAYS[turn % WAYS.length]);
   if (!written) return { text: '', amount: null, sure: 0 };
   const { data } = await reader.recognize(written.canvas, {}, { text: true, blocks: false });
   const figures = row.figures.slice(skip), text = fixSevens(data.text.trim(), row, figures);
-  return { text, amount: agreesWithShapes(text, figures, written) ? amountIn(text, written.afterMark, skip > 0) : null, sure: data.confidence, ...written };
+  return { text, amount: agreesWithShapes(text, row, figures, written) ? amountIn(text, written.afterMark, skip > 0) : null, sure: data.confidence, ...written };
 }
 
 const SURE = 60;
@@ -539,12 +560,11 @@ function startReader() {
   return readerWorker;
 }
 
-// One look can be wrong. A number counts once two of the last three agree on its figures.
+// One look can be wrong. A number counts once two of the last three agree on its figures and the other saw no different ones.
 // If one of the latest saw a dot that others missed (4.99, 499), the dot is right: it is easily lost, hardly ever made up.
 function agreed(looks) {
-  const recent = looks.slice(-3), same = look => looks.slice(-4).filter(other => other && other.digits === look.digits);
-  const look = recent.find((one, i) => one && recent.some((other, j) => j > i && other && other.digits === one.digits));
-  return look ? Math.min(...same(look).map(other => other.value)) : null;
+  const recent = looks.slice(-3).filter(Boolean), same = look => look && look.digits === recent[0].digits;
+  return recent.length > 1 && recent.every(same) ? Math.min(...looks.slice(-4).filter(same).map(look => look.value)) : null;
 }
 
 /* ---------- Camera screen ---------- */
